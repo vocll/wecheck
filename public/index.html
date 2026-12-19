@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WeCheck — Shared Group Checklist</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&family=Red+Hat+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <!-- Screen 1: Email Login -->
+  <div id="auth-view" hidden class="min-h-screen flex flex-col justify-between px-page-margin py-gutter-xl">
+    <header class="w-full max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary" data-svg-icon="checklist" data-icon-class="w-5 h-5"></span>
+        <span class="font-headline text-title-lg text-light-on-surface">WeCheck</span>
+      </div>
+      <span class="font-body text-body-sm text-light-on-surface-variant">Shared group checklists</span>
+    </header>
+
+    <main class="w-full max-w-md mx-auto my-section">
+      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-section flex flex-col gap-gutter-xl">
+        <div id="auth-invite-banner" hidden class="bg-light-primary-tint text-light-on-primary-tint border border-light-primary/30 rounded px-gutter-md py-gutter-sm font-body text-body-sm">
+          You’ve been invited to a shared checklist. Sign in with your email to open it.
+        </div>
+
+        <div id="auth-expired-banner" role="alert" hidden class="bg-light-error-container text-light-on-error-container border border-light-error/30 rounded px-gutter-md py-gutter-sm font-body text-body-sm">
+          That sign-in link has expired or was already used. Request a fresh link below.
+        </div>
+
+        <div id="login-form-state" class="flex flex-col gap-gutter-lg">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 id="auth-heading" class="font-headline text-headline-lg text-light-on-surface text-balance">Sign in to WeCheck</h1>
+            <p id="auth-subtitle" class="font-body text-body-md text-light-on-surface-variant text-pretty">Sign in with your email and password, or create an account to join your shared lists.</p>
+          </header>
+
+          <!-- Auth Mode Tabs -->
+          <div class="grid grid-cols-2 gap-gutter-xs bg-light-surface-container-low p-gutter-xs rounded border border-light-outline-variant" role="tablist" aria-label="Authentication method">
+            <button type="button" role="tab" data-auth-mode="signin" aria-selected="true" class="auth-mode-tab px-gutter-sm py-1.5 rounded-sm font-label text-label-md bg-light-primary text-light-on-primary transition-colors duration-state-change ease-state-change">
+              Sign in
+            </button>
+            <button type="button" role="tab" data-auth-mode="signup" aria-selected="false" class="auth-mode-tab px-gutter-sm py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+              Create account
+            </button>
+          </div>
+
+          <form id="email-login-form" class="flex flex-col gap-gutter-md" novalidate>
+            <label class="flex flex-col gap-gutter-xs w-full">
+              <span class="font-label text-label-md text-light-on-surface">Email address</span>
+              <div class="relative flex items-center">
+                <span class="text-light-on-surface-variant absolute left-3 pointer-events-none flex items-center" data-svg-icon="mail" data-icon-class="w-4 h-4"></span>
+                <input
+                  id="login-email-input"
+                  name="email"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  inputmode="email"
+                  aria-describedby="login-email-hint"
+                  class="w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                >
+              </div>
+              <span id="login-email-hint" class="font-body text-body-sm text-light-on-surface-variant">Use the email your team shares checklists with.</span>
+            </label>
+
+            <label id="login-name-field" hidden class="flex flex-col gap-gutter-xs w-full">
+              <span class="font-label text-label-md text-light-on-surface">Your display name <span class="text-light-on-surface-variant font-normal">(optional)</span></span>
+              <input
+                id="login-name-input"
+                name="name"
+                type="text"
+                maxlength="60"
+                autocomplete="name"
+                placeholder="e.g., Alice"
+                class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+              >
+            </label>
+
+            <div id="login-password-field" class="flex flex-col gap-gutter-xs w-full">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <label for="login-password-input" class="font-label text-label-md text-light-on-surface">Password</label>
+                <button
+                  id="forgot-password-link-btn"
+                  type="button"
+                  class="font-label text-label-sm text-light-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <input
+                id="login-password-input"
+                name="password"
+                type="password"
+                minlength="6"
+                autocomplete="current-password"
+                placeholder="At least 6 characters"
+                class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+              >
+            </div>
+
+            <div id="login-email-error-wrap" hidden class="flex flex-wrap items-center justify-between gap-gutter-sm bg-light-error-container text-light-on-error-container border border-light-error/30 rounded px-gutter-md py-gutter-xs">
+              <span id="login-email-error" role="alert" class="font-body text-body-sm"></span>
+              <button id="login-switch-signin-btn" type="button" hidden class="font-label text-label-sm underline shrink-0">Switch to Sign in</button>
+            </div>
+
+            <button
+              id="login-submit-btn"
+              type="submit"
+              class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-60"
+            >
+              <span id="login-submit-label">Sign in</span>
+              <span data-svg-icon="arrow_forward" data-icon-class="w-4 h-4"></span>
+            </button>
+          </form>
+        </div>
+
+        <div id="login-sent-state" hidden class="flex flex-col gap-gutter-lg">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-primary-tint text-light-on-primary-tint" data-svg-icon="mark_email_read" data-icon-class="w-6 h-6"></div>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-md text-light-on-surface">Confirm your email</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              We sent a verification link to <span id="sent-email-display" class="font-mono text-mono-sm text-light-on-surface"></span>. Open the link in your email to verify your account and enter your shared lists.
+            </p>
+          </div>
+
+          <span id="resend-status" hidden class="font-body text-body-sm text-light-primary"></span>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+            <button
+              id="resend-confirmation-btn"
+              type="button"
+              class="inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container"
+            >
+              Resend email
+            </button>
+            <button
+              id="back-to-email-btn"
+              type="button"
+              class="inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low"
+            >
+              Back to sign in
+            </button>
+          </div>
+        </div>
+
+        <div id="forgot-password-state" hidden class="flex flex-col gap-gutter-lg">
+          <div id="forgot-request-panel" class="flex flex-col gap-gutter-lg">
+            <header class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Reset your password</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                Enter the email address for your WeCheck account and we’ll send you a password reset link.
+              </p>
+            </header>
+
+            <form id="forgot-password-form" class="flex flex-col gap-gutter-md" novalidate>
+              <label class="flex flex-col gap-gutter-xs w-full">
+                <span class="font-label text-label-md text-light-on-surface">Email address</span>
+                <div class="relative flex items-center">
+                  <span class="text-light-on-surface-variant absolute left-3 pointer-events-none flex items-center" data-svg-icon="mail" data-icon-class="w-4 h-4"></span>
+                  <input
+                    id="forgot-email-input"
+                    type="email"
+                    required
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    inputmode="email"
+                    class="w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                  >
+                </div>
+              </label>
+
+              <span id="forgot-email-error" role="alert" hidden class="font-body text-body-sm text-light-error"></span>
+
+              <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+                <button
+                  id="forgot-submit-btn"
+                  type="submit"
+                  class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-60"
+                >
+                  <span>Send reset link</span>
+                </button>
+                <button
+                  id="forgot-back-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center px-gutter-md py-gutter-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low"
+                >
+                  Back to sign in
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div id="forgot-sent-panel" hidden class="flex flex-col gap-gutter-lg">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-primary-tint text-light-on-primary-tint" data-svg-icon="mark_email_read" data-icon-class="w-6 h-6"></div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Check your inbox</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                We sent a password reset link to <span id="forgot-sent-email" class="font-mono text-mono-sm text-light-on-surface"></span>. Open the link in your email to set a new password.
+              </p>
+            </div>
+
+            <span id="forgot-resend-status" hidden class="font-body text-body-sm text-light-primary"></span>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <button
+                id="forgot-resend-btn"
+                type="button"
+                class="inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container disabled:opacity-60"
+              >
+                Resend link
+              </button>
+              <button
+                id="forgot-sent-back-btn"
+                type="button"
+                class="inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low"
+              >
+                Back to sign in
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="reset-password-state" hidden class="flex flex-col gap-gutter-lg">
+          <header class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-md text-light-on-surface">Set a new password</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Choose a new password (at least 6 characters) for your WeCheck account.
+            </p>
+          </header>
+
+          <form id="reset-password-form" class="flex flex-col gap-gutter-md" novalidate>
+            <label class="flex flex-col gap-gutter-xs w-full">
+              <span class="font-label text-label-md text-light-on-surface">New password</span>
+              <input
+                id="reset-new-password-input"
+                type="password"
+                required
+                minlength="6"
+                autocomplete="new-password"
+                placeholder="At least 6 characters"
+                class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+              >
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs w-full">
+              <span class="font-label text-label-md text-light-on-surface">Confirm new password</span>
+              <input
+                id="reset-confirm-password-input"
+                type="password"
+                required
+                minlength="6"
+                autocomplete="new-password"
+                placeholder="Re-enter your new password"
+                class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+              >
+            </label>
+
+            <span id="reset-password-error" role="alert" hidden class="font-body text-body-sm text-light-error"></span>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <button
+                id="reset-password-submit-btn"
+                type="submit"
+                class="flex-1 inline-flex items-center justify-center px-gutter-lg py-gutter-md bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-60"
+              >
+                Update password
+              </button>
+              <button
+                id="reset-password-cancel-btn"
+                type="button"
+                class="inline-flex items-center justify-center px-gutter-md py-gutter-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low disabled:opacity-60"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </main>
+
+    <footer class="w-full max-w-6xl mx-auto flex items-center justify-between text-light-on-surface-variant">
+      <span class="font-body text-body-sm">Everyone sees who marked each item done.</span>
+      <span class="font-mono text-mono-sm">wecheck.app</span>
+    </footer>
+  </div>
+
+  <!-- Screen 2: Checklists Overview (Hub) -->
+  <div id="hub-view" hidden class="min-h-screen flex flex-col">
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin py-gutter-md">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary" data-svg-icon="checklist" data-icon-class="w-5 h-5"></span>
+          <span class="font-headline text-title-lg text-light-on-surface">WeCheck</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <div class="inline-flex items-center gap-gutter-sm bg-light-surface-container-low px-gutter-md py-1 rounded-full border border-light-outline-variant">
+            <span id="hub-user-avatar" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"></span>
+            <span id="hub-user-name" class="font-label text-label-md text-light-on-surface"></span>
+            <span id="hub-user-email" class="hidden sm:inline font-mono text-mono-sm text-light-on-surface-variant"></span>
+          </div>
+
+          <button
+            id="hub-logout-btn"
+            type="button"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change"
+          >
+            <span data-svg-icon="logout" data-icon-class="w-3.5 h-3.5"></span>
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-6xl mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
+      <div id="hub-error-banner" role="alert" hidden class="bg-light-error-container text-light-on-error-container border border-light-error/30 rounded px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md font-body text-body-sm">
+        <span id="hub-error-text"></span>
+        <button id="hub-error-dismiss" type="button" class="font-label text-label-md underline shrink-0">Dismiss</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Your checklists</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Open a shared checklist to add links and mark items done, or create a new one.</p>
+        </div>
+
+        <button
+          id="hub-new-list-btn"
+          type="button"
+          class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+        >
+          <span data-svg-icon="add" data-icon-class="w-4 h-4"></span>
+          <span>Create new checklist</span>
+        </button>
+      </div>
+
+      <div id="hub-lists-container"></div>
+    </main>
+  </div>
+
+  <!-- Screen 3: Shared Checklist -->
+  <div id="app-view" hidden class="min-h-screen flex flex-col">
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin py-gutter-md">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <button
+            id="back-to-hub-btn"
+            type="button"
+            title="Back to all checklists"
+            class="inline-flex items-center gap-gutter-sm group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
+          >
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary" data-svg-icon="checklist" data-icon-class="w-5 h-5"></span>
+            <span class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors duration-state-change ease-state-change">WeCheck</span>
+          </button>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="text-light-outline-variant">/</span>
+            <button
+              id="all-lists-btn"
+              type="button"
+              class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+            >
+              <span data-svg-icon="arrow_back" data-icon-class="w-3.5 h-3.5"></span>
+              <span>All checklists</span>
+            </button>
+            <label class="sr-only" for="list-selector">Active checklist</label>
+            <select
+              id="list-selector"
+              class="bg-light-surface-container-low border border-light-outline-variant rounded pl-gutter-md pr-9 py-1 font-body text-title-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+            ></select>
+            <button
+              id="rename-list-btn"
+              type="button"
+              hidden
+              title="Edit checklist name"
+              aria-label="Edit checklist name"
+              class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+            >
+              <span data-svg-icon="edit" data-icon-class="w-4 h-4"></span>
+            </button>
+            <button
+              id="new-list-btn"
+              type="button"
+              class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+            >
+              <span data-svg-icon="add" data-icon-class="w-3.5 h-3.5"></span>
+              <span>New list</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span id="live-sync-badge" class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full bg-light-primary-tint text-light-on-primary-tint font-label text-label-sm">
+            <span class="w-2 h-2 rounded-full bg-light-primary"></span>
+            <span id="live-sync-label">Connecting…</span>
+          </span>
+
+          <button
+            id="copy-share-btn"
+            type="button"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change"
+          >
+            <span data-svg-icon="share" data-icon-class="w-3.5 h-3.5"></span>
+            <span id="copy-share-label">Copy invite link</span>
+          </button>
+
+          <div class="inline-flex items-center gap-gutter-sm bg-light-surface-container-low px-gutter-md py-1 rounded-full border border-light-outline-variant">
+            <span id="header-user-avatar" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"></span>
+            <span id="header-user-name" class="font-label text-label-md text-light-on-surface"></span>
+            <span id="header-user-email" class="hidden sm:inline font-mono text-mono-sm text-light-on-surface-variant"></span>
+          </div>
+
+          <button
+            id="logout-btn"
+            type="button"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change"
+          >
+            <span data-svg-icon="logout" data-icon-class="w-3.5 h-3.5"></span>
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-6xl mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-lg">
+      <div id="app-error-banner" role="alert" hidden class="bg-light-error-container text-light-on-error-container border border-light-error/30 rounded px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md font-body text-body-sm">
+        <span id="app-error-text"></span>
+        <button id="app-error-dismiss" type="button" class="font-label text-label-md underline shrink-0">Dismiss</button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-gutter-xl items-start">
+      <!-- Left Rail -->
+      <aside class="flex flex-col gap-gutter-lg">
+        <!-- Quick Add Item Card -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-title-lg text-light-on-surface">Add to list</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant text-balance">Share a link or task for everyone to check off.</p>
+          </header>
+
+          <form id="quick-add-form" class="flex flex-col gap-gutter-md" novalidate>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface">Title</span>
+              <input
+                id="new-item-title"
+                type="text"
+                required
+                maxlength="200"
+                placeholder="e.g., Review architecture doc"
+                class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+              >
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface">Link URL</span>
+              <input
+                id="new-item-url"
+                type="url"
+                placeholder="https://..."
+                class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-mono text-mono-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+              >
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface">Note (optional)</span>
+              <input
+                id="new-item-note"
+                type="text"
+                maxlength="500"
+                placeholder="Any timing or context detail"
+                class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+              >
+            </label>
+
+            <p id="quick-add-error" role="alert" hidden class="font-body text-body-sm text-light-error"></p>
+
+            <button
+              id="quick-add-submit"
+              type="submit"
+              class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-60"
+            >
+              <span data-svg-icon="add" data-icon-class="w-4 h-4"></span>
+              <span>Add to list</span>
+            </button>
+          </form>
+        </article>
+
+        <!-- Group Progress Summary -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <h2 class="font-body text-title-md text-light-on-surface">Group progress</h2>
+            <span id="member-count-label" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">0 members</span>
+          </header>
+
+          <div id="member-progress-list" class="flex flex-col gap-gutter-md"></div>
+
+          <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+            <button
+              id="toggle-invite-btn"
+              type="button"
+              aria-expanded="false"
+              class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary hover:underline self-start"
+            >
+              <span data-svg-icon="person_add" data-icon-class="w-4 h-4"></span>
+              <span>Add person by email</span>
+            </button>
+
+            <form id="invite-member-form" hidden class="flex flex-col gap-gutter-sm" novalidate>
+              <input
+                id="invite-email-input"
+                type="email"
+                required
+                placeholder="teammate@example.com"
+                class="w-full px-gutter-md py-gutter-xs bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+              >
+              <p id="invite-error" role="alert" hidden class="font-body text-body-sm text-light-error"></p>
+              <div class="flex items-center gap-gutter-sm">
+                <button
+                  type="submit"
+                  class="inline-flex items-center justify-center px-gutter-md py-gutter-xs bg-light-primary text-light-on-primary rounded font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+                >
+                  Add
+                </button>
+                <button
+                  id="cancel-invite-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center px-gutter-md py-gutter-xs bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant rounded font-label text-label-md hover:bg-light-surface-container-low"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div id="checklist-ownership-actions" class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+            <span id="checklist-role-label" class="font-label text-label-sm text-light-on-surface-variant"></span>
+            <button
+              id="checklist-action-btn"
+              type="button"
+              class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-error hover:underline"
+            ></button>
+          </div>
+        </article>
+      </aside>
+
+      <!-- Main Column -->
+      <section class="flex flex-col gap-gutter-lg min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filter checklist items">
+            <button type="button" data-filter="all" aria-pressed="true" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change">
+              <span>All items (<span id="count-all" class="tabular-nums">0</span>)</span>
+            </button>
+            <button type="button" data-filter="pending-me" aria-pressed="false" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface">
+              <span>Needs my check (<span id="count-pending-me" class="tabular-nums">0</span>)</span>
+            </button>
+            <button type="button" data-filter="done-all" aria-pressed="false" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface">
+              <span>Completed by all (<span id="count-done-all" class="tabular-nums">0</span>)</span>
+            </button>
+          </div>
+
+          <span class="font-body text-body-sm text-light-on-surface-variant">Click your name pill on any row to mark done</span>
+        </div>
+
+        <div id="checklist-items" class="flex flex-col gap-gutter-sm"></div>
+      </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Confirmation Dialog -->
+  <dialog
+    id="confirm-dialog"
+    aria-labelledby="confirm-dialog-title"
+    class="w-[calc(100%-2rem)] max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl shadow-none open:flex flex-col gap-gutter-lg m-auto"
+  >
+    <header class="flex items-start gap-gutter-md">
+      <span id="confirm-dialog-icon-wrap" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-tint text-light-on-primary-tint shrink-0"></span>
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 id="confirm-dialog-title" class="font-headline text-title-lg text-light-on-surface">Mark item as done?</h2>
+        <p id="confirm-dialog-subtitle" class="font-body text-body-sm text-light-on-surface-variant">Everyone in the group will see your updated status.</p>
+      </div>
+    </header>
+
+    <div class="bg-light-surface-container-low border border-light-outline-variant rounded px-gutter-md py-gutter-sm">
+      <p id="confirm-dialog-item-title" class="font-body text-title-md text-light-on-surface"></p>
+    </div>
+
+    <form id="confirm-dialog-form" class="flex flex-col gap-gutter-md" novalidate>
+      <div id="confirm-password-section" hidden class="flex flex-col gap-gutter-xs">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Login password</span>
+          <input
+            id="confirm-password-input"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter your WeCheck login password"
+            class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-error focus:ring-1 focus:ring-light-error focus:outline-none"
+          >
+        </label>
+        <p id="confirm-password-hint" class="font-body text-body-sm text-light-on-surface-variant"></p>
+        <p id="confirm-password-error" role="alert" hidden class="font-body text-body-sm text-light-error"></p>
+      </div>
+
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+        <button
+          id="confirm-cancel-btn"
+          type="button"
+          class="inline-flex items-center justify-center px-gutter-lg py-gutter-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-60"
+        >
+          No, cancel
+        </button>
+        <button
+          id="confirm-accept-btn"
+          type="submit"
+          class="inline-flex items-center justify-center px-gutter-lg py-gutter-sm bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-60"
+        >
+          Yes, mark done
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Create New List Dialog -->
+  <dialog
+    id="new-list-dialog"
+    aria-labelledby="new-list-dialog-title"
+    class="w-[calc(100%-2rem)] max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl shadow-none open:flex flex-col gap-gutter-lg m-auto"
+  >
+    <header class="flex flex-col gap-gutter-xs">
+      <h2 id="new-list-dialog-title" class="font-headline text-title-lg text-light-on-surface">Create a shared checklist</h2>
+      <p class="font-body text-body-sm text-light-on-surface-variant">Start a clean list for your group and optionally pre-add member emails.</p>
+    </header>
+
+    <form id="new-list-form" class="flex flex-col gap-gutter-md" novalidate>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">List name</span>
+        <input
+          id="new-list-title-input"
+          type="text"
+          required
+          maxlength="80"
+          placeholder="e.g., Design Review Links"
+          class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+        >
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Member emails <span class="text-light-on-surface-variant font-normal">(optional, comma-separated)</span></span>
+        <input
+          id="new-list-members-input"
+          type="text"
+          placeholder="alice@team.com, bob@team.com"
+          class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-mono text-mono-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+        >
+      </label>
+
+      <p id="new-list-error" role="alert" hidden class="font-body text-body-sm text-light-error"></p>
+
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+        <button
+          id="new-list-cancel-btn"
+          type="button"
+          class="inline-flex items-center justify-center px-gutter-lg py-gutter-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg hover:bg-light-surface-container-low"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center px-gutter-lg py-gutter-sm bg-light-primary text-light-on-primary rounded font-label text-label-lg hover:bg-light-primary-container"
+        >
+          Create list
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Rename List Dialog -->
+  <dialog
+    id="rename-list-dialog"
+    aria-labelledby="rename-list-dialog-title"
+    class="w-[calc(100%-2rem)] max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl shadow-none open:flex flex-col gap-gutter-lg m-auto"
+  >
+    <header class="flex flex-col gap-gutter-xs">
+      <h2 id="rename-list-dialog-title" class="font-headline text-title-lg text-light-on-surface">Edit checklist name</h2>
+      <p class="font-body text-body-sm text-light-on-surface-variant">Update the checklist title shown to everyone in the group. Invite links stay the same.</p>
+    </header>
+
+    <form id="rename-list-form" class="flex flex-col gap-gutter-md" novalidate>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Checklist name</span>
+        <input
+          id="rename-list-title-input"
+          type="text"
+          required
+          maxlength="80"
+          placeholder="e.g., Design Review Links"
+          class="w-full px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+        >
+      </label>
+
+      <p id="rename-list-error" role="alert" hidden class="font-body text-body-sm text-light-error"></p>
+
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+        <button
+          id="rename-list-cancel-btn"
+          type="button"
+          class="inline-flex items-center justify-center px-gutter-lg py-gutter-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg hover:bg-light-surface-container-low disabled:opacity-60"
+        >
+          Cancel
+        </button>
+        <button
+          id="rename-list-submit-btn"
+          type="submit"
+          class="inline-flex items-center justify-center px-gutter-lg py-gutter-sm bg-light-primary text-light-on-primary rounded font-label text-label-lg hover:bg-light-primary-container disabled:opacity-60"
+        >
+          Save name
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.bundle.js"></script>
+</body>
+</html>

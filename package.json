@@ -1,0 +1,22 @@
+{
+  "name": "wecheck",
+  "version": "1.0.0",
+  "description": "Collaborative shared checklist and link tracker backed by Supabase Auth, Postgres RLS, and Realtime.",
+  "type": "module",
+  "scripts": {
+    "build:css": "npx tailwindcss -i ./src/input.css -o ./public/styles.css --minify",
+    "build:js": "node scripts/build-js.mjs",
+    "build": "npm run build:css && npm run build:js",
+    "dev:css": "npx tailwindcss -i ./src/input.css -o ./public/styles.css --watch",
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "^0.5.9",
+    "esbuild": "0.28.2",
+    "tailwindcss": "^3.4.17"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.109.0"
+  }
+}

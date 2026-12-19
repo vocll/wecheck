@@ -1,0 +1,9 @@
+node_modules/
+data/
+.DS_Store
+.env
+.vercel/
+.vercel
+.env*.local
+public/app.bundle.js
+public/styles.css
