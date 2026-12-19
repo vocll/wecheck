@@ -30,6 +30,7 @@ const state = {
   pendingInviteCode: '',
   currentFilter: 'all',
   expandedIds: {},
+  expandedInitializedForListId: null,
   pendingAction: null,
   renameListTarget: null,
   progressDrafts: {},
@@ -458,6 +459,39 @@ function renderCounts() {
   document.getElementById('count-done-all').textContent = String(doneAllCount);
 }
 
+function getFilteredItems() {
+  const myId = state.currentProfile?.id;
+  return state.items.filter((item) => {
+    if (state.currentFilter === 'pending-me') return !item.doneBy[myId];
+    if (state.currentFilter === 'done-all') {
+      return state.members.length > 0 && getDoneCount(item) === state.members.length;
+    }
+    return true;
+  });
+}
+
+function renderExpandAllControl(visibleItems = getFilteredItems()) {
+  const btn = document.getElementById('toggle-expand-all-btn');
+  const iconEl = document.getElementById('toggle-expand-all-icon');
+  const labelEl = document.getElementById('toggle-expand-all-label');
+  if (!btn || !iconEl || !labelEl) return;
+
+  if (!state.activeList || visibleItems.length === 0) {
+    btn.hidden = true;
+    return;
+  }
+
+  const anyExpanded = visibleItems.some((item) => Boolean(state.expandedIds[item.id]));
+  btn.hidden = false;
+  btn.setAttribute('data-expand-action', anyExpanded ? 'collapse' : 'expand');
+  btn.setAttribute(
+    'aria-label',
+    anyExpanded ? 'Collapse all checklist items' : 'Expand all checklist items',
+  );
+  iconEl.innerHTML = iconSvg(anyExpanded ? 'unfold_less' : 'unfold_more', 'w-3.5 h-3.5');
+  labelEl.textContent = anyExpanded ? 'Collapse all' : 'Expand all';
+}
+
 function renderItems() {
   const container = document.getElementById('checklist-items');
   const myId = state.currentProfile?.id;
@@ -477,17 +511,13 @@ function renderItems() {
   }
 
   if (!state.activeList) {
+    renderExpandAllControl([]);
     container.innerHTML = '';
     return;
   }
 
-  const filtered = state.items.filter((item) => {
-    if (state.currentFilter === 'pending-me') return !item.doneBy[myId];
-    if (state.currentFilter === 'done-all') {
-      return state.members.length > 0 && getDoneCount(item) === state.members.length;
-    }
-    return true;
-  });
+  const filtered = getFilteredItems();
+  renderExpandAllControl(filtered);
 
   if (filtered.length === 0) {
     container.innerHTML = `
@@ -976,8 +1006,11 @@ async function fetchActiveListData(listId) {
     };
   });
 
-  if (Object.keys(state.expandedIds).length === 0 && state.items.length > 0) {
-    state.expandedIds[state.items[0].id] = true;
+  if (state.expandedInitializedForListId !== listId) {
+    state.expandedInitializedForListId = listId;
+    if (state.items.length > 0) {
+      state.expandedIds[state.items[0].id] = true;
+    }
   }
 }
 
@@ -1094,6 +1127,7 @@ async function openHub() {
   state.members = [];
   state.items = [];
   state.expandedIds = {};
+  state.expandedInitializedForListId = null;
   state.progressDrafts = {};
   state.progressSaveNotices = {};
   updateUrlListSlug('');
@@ -1110,6 +1144,10 @@ async function openChecklist(slug) {
     return;
   }
 
+  if (state.activeList?.id !== active.id) {
+    state.expandedIds = {};
+    state.expandedInitializedForListId = null;
+  }
   state.activeList = active;
   state.requestedSlug = active.slug;
   state.progressDrafts = {};
@@ -1677,6 +1715,8 @@ function wireAppListeners() {
     state.activeList = null;
     state.members = [];
     state.items = [];
+    state.expandedIds = {};
+    state.expandedInitializedForListId = null;
     state.progressDrafts = {};
     state.progressSaveNotices = {};
     state.isPasswordRecovery = false;
@@ -1814,7 +1854,6 @@ function wireAppListeners() {
 
   document.getElementById('list-selector').addEventListener('change', async (event) => {
     const nextSlug = event.target.value;
-    state.expandedIds = {};
     clearAppError();
     try {
       await openChecklist(nextSlug);
@@ -1834,6 +1873,21 @@ function wireAppListeners() {
       setFilterChipStyles();
       renderItems();
     });
+  });
+
+  document.getElementById('toggle-expand-all-btn').addEventListener('click', () => {
+    const visibleItems = getFilteredItems();
+    if (visibleItems.length === 0) return;
+
+    const shouldCollapse = visibleItems.some((item) => Boolean(state.expandedIds[item.id]));
+    visibleItems.forEach((item) => {
+      if (shouldCollapse) {
+        delete state.expandedIds[item.id];
+      } else {
+        state.expandedIds[item.id] = true;
+      }
+    });
+    renderItems();
   });
 
   document.getElementById('quick-add-form').addEventListener('submit', async (event) => {
@@ -2260,7 +2314,6 @@ function wireAppListeners() {
     newListError.hidden = true;
     try {
       const created = await createListRecord(title, parsedEmails.emails);
-      state.expandedIds = {};
       newListDialog.close();
       await openChecklist(created.slug);
     } catch (error) {
@@ -2388,6 +2441,8 @@ async function init() {
       state.session = null;
       state.currentProfile = null;
       state.loadedUserId = null;
+      state.expandedIds = {};
+      state.expandedInitializedForListId = null;
       state.isPasswordRecovery = false;
       showScreen('auth');
       return;

@@ -599,7 +599,20 @@
             </button>
           </div>
 
-          <span class="font-body text-body-sm text-light-on-surface-variant">Click your name pill on any row to mark done</span>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="font-body text-body-sm text-light-on-surface-variant">Click your name pill on any row to mark done</span>
+            <button
+              id="toggle-expand-all-btn"
+              type="button"
+              hidden
+              data-expand-action="collapse"
+              aria-label="Collapse all checklist items"
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+            >
+              <span id="toggle-expand-all-icon" class="flex items-center" data-svg-icon="unfold_less" data-icon-class="w-3.5 h-3.5"></span>
+              <span id="toggle-expand-all-label">Collapse all</span>
+            </button>
+          </div>
         </div>
 
         <div id="checklist-items" class="flex flex-col gap-gutter-sm"></div>
