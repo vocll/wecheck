@@ -8,7 +8,9 @@ import { loadDotEnv } from '../server/env.js';
 import {
   deriveDisplayName,
   deriveInitials,
+  filterChecklistItems,
   isValidEmail,
+  matchesTimeFilter,
   normalizeEmail,
   parseMemberEmails,
   sanitizeUrl,
@@ -68,6 +70,72 @@ test('validation helpers normalize emails, derive names/initials, parse invite l
   assert.equal(parseMemberEmails('alice@team.com, invalid').ok, false);
 });
 
+test('added-by and time-range helpers filter checklist items accurately', () => {
+  const nowMs = new Date(2026, 11, 19, 17, 0, 0, 0).getTime();
+  const hoursAgo = (h) => new Date(nowMs - h * 60 * 60 * 1000).toISOString();
+  const daysAgo = (d) => new Date(nowMs - d * 24 * 60 * 60 * 1000).toISOString();
+
+  assert.equal(matchesTimeFilter(hoursAgo(2), { timeRange: '24h' }, nowMs), true);
+  assert.equal(matchesTimeFilter(hoursAgo(30), { timeRange: '24h' }, nowMs), false);
+  assert.equal(matchesTimeFilter(daysAgo(6), { timeRange: '7d' }, nowMs), true);
+  assert.equal(matchesTimeFilter(daysAgo(8), { timeRange: '7d' }, nowMs), false);
+  assert.equal(matchesTimeFilter(daysAgo(20), { timeRange: '30d' }, nowMs), true);
+  assert.equal(matchesTimeFilter(daysAgo(35), { timeRange: '30d' }, nowMs), false);
+  assert.equal(matchesTimeFilter('not-a-date', { timeRange: '7d' }, nowMs), false);
+
+  const localMorning = new Date(2026, 11, 15, 0, 5, 0, 0).toISOString();
+  const localLateNight = new Date(2026, 11, 17, 23, 55, 0, 0).toISOString();
+  const localNextDay = new Date(2026, 11, 18, 0, 1, 0, 0).toISOString();
+  assert.equal(
+    matchesTimeFilter(localMorning, { timeRange: 'custom', dateFrom: '2026-12-15', dateTo: '2026-12-17' }, nowMs),
+    true,
+  );
+  assert.equal(
+    matchesTimeFilter(localLateNight, { timeRange: 'custom', dateFrom: '2026-12-15', dateTo: '2026-12-17' }, nowMs),
+    true,
+  );
+  assert.equal(
+    matchesTimeFilter(localNextDay, { timeRange: 'custom', dateFrom: '2026-12-15', dateTo: '2026-12-17' }, nowMs),
+    false,
+  );
+
+  const items = [
+    { id: '1', added_by: 'u-alice', created_at: hoursAgo(3), doneBy: { 'u-alice': hoursAgo(1), 'u-bob': hoursAgo(1) } },
+    { id: '2', added_by: 'u-bob', created_at: daysAgo(4), doneBy: { 'u-bob': hoursAgo(2) } },
+    { id: '3', added_by: 'u-alice', created_at: daysAgo(15), doneBy: {} },
+  ];
+
+  assert.deepEqual(
+    filterChecklistItems(items, { addedBy: 'u-alice' }, { nowMs }).map((i) => i.id),
+    ['1', '3'],
+  );
+  assert.deepEqual(
+    filterChecklistItems(items, { addedBy: 'u-alice', timeRange: '24h' }, { nowMs }).map((i) => i.id),
+    ['1'],
+  );
+  assert.deepEqual(
+    filterChecklistItems(
+      items,
+      { statusFilter: 'pending-me', addedBy: 'u-bob', timeRange: '7d', myId: 'u-alice' },
+      { nowMs },
+    ).map((i) => i.id),
+    ['2'],
+  );
+  assert.deepEqual(
+    filterChecklistItems(
+      items,
+      {
+        statusFilter: 'done-all',
+        myId: 'u-alice',
+        memberCount: 2,
+        getDoneCountForItem: (item) => Object.keys(item.doneBy).length,
+      },
+      { nowMs },
+    ).map((i) => i.id),
+    ['1'],
+  );
+});
+
 test('static server serves config.json safely, handles favicon, and sets security headers', async () => {
   const healthRes = await fetch(`${baseUrl}/api/health`);
   assert.equal(healthRes.status, 200);
@@ -103,6 +171,12 @@ test('static server serves config.json safely, handles favicon, and sets securit
   assert.match(html, /class="theme-toggle-btn/);
   assert.match(html, /wecheck_theme/);
   assert.match(html, /id="toggle-expand-all-btn"/);
+  assert.match(html, /id="filter-added-by"/);
+  assert.match(html, /id="filter-time-range"/);
+  assert.match(html, /id="filter-custom-dates"/);
+  assert.match(html, /id="filter-date-from"/);
+  assert.match(html, /id="filter-date-to"/);
+  assert.match(html, /id="reset-filters-btn"/);
   assert.match(html, /\/app\.bundle\.js/);
 
   const traversalRes = await fetch(`${baseUrl}/../package.json`);

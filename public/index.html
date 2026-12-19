@@ -586,32 +586,97 @@
 
       <!-- Main Column -->
       <section class="flex flex-col gap-gutter-lg min-w-0">
-        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
-          <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filter checklist items">
-            <button type="button" data-filter="all" aria-pressed="true" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change">
-              <span>All items (<span id="count-all" class="tabular-nums">0</span>)</span>
-            </button>
-            <button type="button" data-filter="pending-me" aria-pressed="false" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface">
-              <span>Needs my check (<span id="count-pending-me" class="tabular-nums">0</span>)</span>
-            </button>
-            <button type="button" data-filter="done-all" aria-pressed="false" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface">
-              <span>Completed by all (<span id="count-done-all" class="tabular-nums">0</span>)</span>
-            </button>
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filter checklist items">
+              <button type="button" data-filter="all" aria-pressed="true" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change">
+                <span>All items (<span id="count-all" class="tabular-nums">0</span>)</span>
+              </button>
+              <button type="button" data-filter="pending-me" aria-pressed="false" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface">
+                <span>Needs my check (<span id="count-pending-me" class="tabular-nums">0</span>)</span>
+              </button>
+              <button type="button" data-filter="done-all" aria-pressed="false" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface">
+                <span>Completed by all (<span id="count-done-all" class="tabular-nums">0</span>)</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Click your name pill on any row to mark done</span>
+              <button
+                id="toggle-expand-all-btn"
+                type="button"
+                hidden
+                data-expand-action="collapse"
+                aria-label="Collapse all checklist items"
+                class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              >
+                <span id="toggle-expand-all-icon" class="flex items-center" data-svg-icon="unfold_less" data-icon-class="w-3.5 h-3.5"></span>
+                <span id="toggle-expand-all-label">Collapse all</span>
+              </button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-gutter-sm">
-            <span class="font-body text-body-sm text-light-on-surface-variant">Click your name pill on any row to mark done</span>
-            <button
-              id="toggle-expand-all-btn"
-              type="button"
-              hidden
-              data-expand-action="collapse"
-              aria-label="Collapse all checklist items"
-              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
-            >
-              <span id="toggle-expand-all-icon" class="flex items-center" data-svg-icon="unfold_less" data-icon-class="w-3.5 h-3.5"></span>
-              <span id="toggle-expand-all-label">Collapse all</span>
-            </button>
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-md py-gutter-xs">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <label class="inline-flex items-center gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Added by</span>
+                <select
+                  id="filter-added-by"
+                  aria-label="Filter items by author"
+                  class="bg-light-surface-container-low border border-light-outline-variant rounded pl-gutter-sm pr-8 py-1 font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                >
+                  <option value="all">Anyone</option>
+                </select>
+              </label>
+
+              <label class="inline-flex items-center gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Added</span>
+                <select
+                  id="filter-time-range"
+                  aria-label="Filter items by added time"
+                  class="bg-light-surface-container-low border border-light-outline-variant rounded pl-gutter-sm pr-8 py-1 font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                >
+                  <option value="all">Any time</option>
+                  <option value="24h">Last 1 day</option>
+                  <option value="7d">Last 1 week</option>
+                  <option value="30d">Last 30 days</option>
+                  <option value="custom">Custom range</option>
+                </select>
+              </label>
+
+              <div id="filter-custom-dates" hidden class="flex flex-wrap items-center gap-gutter-xs">
+                <label class="inline-flex items-center gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">From</span>
+                  <input
+                    id="filter-date-from"
+                    type="date"
+                    aria-label="Added from date"
+                    class="bg-light-surface-container-low border border-light-outline-variant rounded px-gutter-sm py-1 font-mono text-mono-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                  >
+                </label>
+                <label class="inline-flex items-center gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">To</span>
+                  <input
+                    id="filter-date-to"
+                    type="date"
+                    aria-label="Added to date"
+                    class="bg-light-surface-container-low border border-light-outline-variant rounded px-gutter-sm py-1 font-mono text-mono-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                  >
+                </label>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm">
+              <span id="filter-result-summary" class="font-body text-body-sm text-light-on-surface-variant tabular-nums"></span>
+              <button
+                id="reset-filters-btn"
+                type="button"
+                hidden
+                class="font-label text-label-sm text-light-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded"
+              >
+                Clear filters
+              </button>
+            </div>
           </div>
         </div>
 

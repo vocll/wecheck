@@ -1,6 +1,7 @@
 import {
   deriveDisplayName,
   deriveInitials,
+  filterChecklistItems,
   isValidEmail,
   normalizeEmail,
   parseMemberEmails,
@@ -29,6 +30,10 @@ const state = {
   requestedSlug: '',
   pendingInviteCode: '',
   currentFilter: 'all',
+  addedByFilter: 'all',
+  timeFilter: 'all',
+  customDateFrom: '',
+  customDateTo: '',
   expandedIds: {},
   expandedInitializedForListId: null,
   pendingAction: null,
@@ -439,6 +444,110 @@ function renderProgress() {
     .join('');
 }
 
+function hasAnyActiveFilter() {
+  return (
+    state.currentFilter !== 'all' ||
+    state.addedByFilter !== 'all' ||
+    state.timeFilter !== 'all'
+  );
+}
+
+function syncFilterControlInputs() {
+  const addedBySelect = document.getElementById('filter-added-by');
+  const timeSelect = document.getElementById('filter-time-range');
+  const customWrap = document.getElementById('filter-custom-dates');
+  const fromInput = document.getElementById('filter-date-from');
+  const toInput = document.getElementById('filter-date-to');
+  if (!addedBySelect || !timeSelect || !customWrap || !fromInput || !toInput) return;
+
+  addedBySelect.value = state.addedByFilter;
+  timeSelect.value = state.timeFilter;
+  customWrap.hidden = state.timeFilter !== 'custom';
+  fromInput.value = state.customDateFrom;
+  toInput.value = state.customDateTo;
+  fromInput.max = state.customDateTo || '';
+  toInput.min = state.customDateFrom || '';
+}
+
+function resetChecklistFilters() {
+  state.currentFilter = 'all';
+  state.addedByFilter = 'all';
+  state.timeFilter = 'all';
+  state.customDateFrom = '';
+  state.customDateTo = '';
+  setFilterChipStyles();
+  syncFilterControlInputs();
+}
+
+function renderFilterBarOptions() {
+  const select = document.getElementById('filter-added-by');
+  if (!select) return;
+
+  const myId = state.currentProfile?.id;
+  const authorsMap = new Map();
+
+  for (const member of state.members) {
+    if (!member.user_id) continue;
+    authorsMap.set(member.user_id, {
+      id: member.user_id,
+      name: member.displayName,
+      isMe: member.user_id === myId,
+    });
+  }
+
+  for (const item of state.items) {
+    if (item.added_by && !authorsMap.has(item.added_by)) {
+      authorsMap.set(item.added_by, {
+        id: item.added_by,
+        name: item.addedByName || 'Former member',
+        isMe: item.added_by === myId,
+      });
+    }
+  }
+
+  const authors = Array.from(authorsMap.values()).sort((a, b) => {
+    if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  if (state.addedByFilter !== 'all' && !authorsMap.has(state.addedByFilter)) {
+    state.addedByFilter = 'all';
+  }
+
+  select.innerHTML = [
+    '<option value="all">Anyone</option>',
+    ...authors.map(
+      (author) =>
+        `<option value="${escapeHtml(author.id)}">${escapeHtml(author.name)}${author.isMe ? ' (You)' : ''}</option>`,
+    ),
+  ].join('');
+
+  syncFilterControlInputs();
+}
+
+function getBaseFilteredItems() {
+  return filterChecklistItems(state.items, {
+    statusFilter: 'all',
+    addedBy: state.addedByFilter,
+    timeRange: state.timeFilter,
+    dateFrom: state.customDateFrom,
+    dateTo: state.customDateTo,
+  });
+}
+
+function getFilteredItems() {
+  return filterChecklistItems(state.items, {
+    statusFilter: state.currentFilter,
+    addedBy: state.addedByFilter,
+    timeRange: state.timeFilter,
+    dateFrom: state.customDateFrom,
+    dateTo: state.customDateTo,
+    myId: state.currentProfile?.id || '',
+    getDoneCountForItem: getDoneCount,
+    memberCount: state.members.length,
+  });
+}
+
 function renderCounts() {
   const myId = state.currentProfile?.id;
   const activeCount = state.members.length;
@@ -449,25 +558,27 @@ function renderCounts() {
     return;
   }
 
-  const allCount = state.items.length;
-  const pendingMeCount = state.items.filter((item) => !item.doneBy[myId]).length;
+  const scopedItems = getBaseFilteredItems();
+  const allCount = scopedItems.length;
+  const pendingMeCount = scopedItems.filter((item) => !item.doneBy[myId]).length;
   const doneAllCount =
-    activeCount > 0 ? state.items.filter((item) => getDoneCount(item) === activeCount).length : 0;
+    activeCount > 0 ? scopedItems.filter((item) => getDoneCount(item) === activeCount).length : 0;
 
   document.getElementById('count-all').textContent = String(allCount);
   document.getElementById('count-pending-me').textContent = String(pendingMeCount);
   document.getElementById('count-done-all').textContent = String(doneAllCount);
 }
 
-function getFilteredItems() {
-  const myId = state.currentProfile?.id;
-  return state.items.filter((item) => {
-    if (state.currentFilter === 'pending-me') return !item.doneBy[myId];
-    if (state.currentFilter === 'done-all') {
-      return state.members.length > 0 && getDoneCount(item) === state.members.length;
-    }
-    return true;
-  });
+function renderFilterSummary(visibleCount) {
+  const summaryEl = document.getElementById('filter-result-summary');
+  const resetBtn = document.getElementById('reset-filters-btn');
+  if (!summaryEl || !resetBtn) return;
+
+  const filtering = hasAnyActiveFilter();
+  resetBtn.hidden = !filtering;
+  summaryEl.textContent = filtering
+    ? `Showing ${visibleCount} of ${state.items.length}`
+    : '';
 }
 
 function renderExpandAllControl(visibleItems = getFilteredItems()) {
@@ -512,23 +623,46 @@ function renderItems() {
 
   if (!state.activeList) {
     renderExpandAllControl([]);
+    renderFilterSummary(0);
     container.innerHTML = '';
     return;
   }
 
   const filtered = getFilteredItems();
   renderExpandAllControl(filtered);
+  renderFilterSummary(filtered.length);
 
   if (filtered.length === 0) {
+    const emptyTitle =
+      state.items.length === 0
+        ? 'No links added yet'
+        : hasAnyActiveFilter()
+          ? 'No matching items'
+          : 'Nothing waiting here';
+    const emptyCopy =
+      state.items.length === 0
+        ? 'Add a link or task on the left, then copy the invite link so your teammates can check it off.'
+        : hasAnyActiveFilter()
+          ? 'No items match your active filters.'
+          : 'All matching items are accounted for.';
+
     container.innerHTML = `
       <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-section text-center flex flex-col items-center gap-gutter-sm">
         <span class="text-light-primary">${iconSvg('task_alt', 'w-7 h-7')}</span>
-        <p class="font-body text-title-md text-light-on-surface">${state.items.length === 0 ? 'No links added yet' : 'Nothing waiting here'}</p>
-        <p class="font-body text-body-sm text-light-on-surface-variant">${
-          state.items.length === 0
-            ? 'Add a link or task on the left, then copy the invite link so your teammates can check it off.'
-            : 'All matching items are accounted for.'
-        }</p>
+        <p class="font-body text-title-md text-light-on-surface">${emptyTitle}</p>
+        <p class="font-body text-body-sm text-light-on-surface-variant">${emptyCopy}</p>
+        ${
+          state.items.length > 0 && hasAnyActiveFilter()
+            ? `
+          <button
+            type="button"
+            class="reset-filters-inline-btn mt-gutter-xs inline-flex items-center px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low font-label text-label-md text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+          >
+            Clear filters
+          </button>
+        `
+            : ''
+        }
       </div>
     `;
     return;
@@ -850,6 +984,7 @@ function renderApp() {
   renderHeader();
   renderProgress();
   renderChecklistOwnershipAction();
+  renderFilterBarOptions();
   renderCounts();
   renderItems();
 }
@@ -1130,6 +1265,7 @@ async function openHub() {
   state.expandedInitializedForListId = null;
   state.progressDrafts = {};
   state.progressSaveNotices = {};
+  resetChecklistFilters();
   updateUrlListSlug('');
   await fetchUserLists();
   renderHub();
@@ -1147,6 +1283,7 @@ async function openChecklist(slug) {
   if (state.activeList?.id !== active.id) {
     state.expandedIds = {};
     state.expandedInitializedForListId = null;
+    resetChecklistFilters();
   }
   state.activeList = active;
   state.requestedSlug = active.slug;
@@ -1720,6 +1857,7 @@ function wireAppListeners() {
     state.progressDrafts = {};
     state.progressSaveNotices = {};
     state.isPasswordRecovery = false;
+    resetChecklistFilters();
     updateUrlListSlug('');
     showAuthPanel('form');
     showScreen('auth');
@@ -1875,6 +2013,39 @@ function wireAppListeners() {
     });
   });
 
+  document.getElementById('filter-added-by').addEventListener('change', (event) => {
+    state.addedByFilter = event.target.value || 'all';
+    renderCounts();
+    renderItems();
+  });
+
+  document.getElementById('filter-time-range').addEventListener('change', (event) => {
+    state.timeFilter = event.target.value || 'all';
+    syncFilterControlInputs();
+    renderCounts();
+    renderItems();
+  });
+
+  document.getElementById('filter-date-from').addEventListener('change', (event) => {
+    state.customDateFrom = event.target.value || '';
+    syncFilterControlInputs();
+    renderCounts();
+    renderItems();
+  });
+
+  document.getElementById('filter-date-to').addEventListener('change', (event) => {
+    state.customDateTo = event.target.value || '';
+    syncFilterControlInputs();
+    renderCounts();
+    renderItems();
+  });
+
+  document.getElementById('reset-filters-btn').addEventListener('click', () => {
+    resetChecklistFilters();
+    renderCounts();
+    renderItems();
+  });
+
   document.getElementById('toggle-expand-all-btn').addEventListener('click', () => {
     const visibleItems = getFilteredItems();
     if (visibleItems.length === 0) return;
@@ -2004,6 +2175,13 @@ function wireAppListeners() {
   const checklistItemsEl = document.getElementById('checklist-items');
 
   checklistItemsEl.addEventListener('click', (event) => {
+    if (event.target.closest('.reset-filters-inline-btn')) {
+      resetChecklistFilters();
+      renderCounts();
+      renderItems();
+      return;
+    }
+
     const myPill = event.target.closest('.my-member-pill');
     if (myPill) {
       const itemId = myPill.getAttribute('data-toggle-item');
@@ -2444,6 +2622,7 @@ async function init() {
       state.expandedIds = {};
       state.expandedInitializedForListId = null;
       state.isPasswordRecovery = false;
+      resetChecklistFilters();
       showScreen('auth');
       return;
     }

@@ -104,3 +104,86 @@ export function slugify(text) {
     .slice(0, 42);
   return base || 'shared-list';
 }
+
+const DATE_INPUT_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_WINDOW_MS = {
+  '24h': 24 * 60 * 60 * 1000,
+  '7d': 7 * 24 * 60 * 60 * 1000,
+  '30d': 30 * 24 * 60 * 60 * 1000,
+};
+
+function parseLocalDateBound(dateStr, endOfDay = false) {
+  const match = DATE_INPUT_RE.exec(String(dateStr || '').trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const d = endOfDay
+    ? new Date(year, month, day, 23, 59, 59, 999)
+    : new Date(year, month, day, 0, 0, 0, 0);
+  if (d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) {
+    return null;
+  }
+  return d.getTime();
+}
+
+export function matchesTimeFilter(
+  createdAt,
+  { timeRange = 'all', dateFrom = '', dateTo = '' } = {},
+  nowMs = Date.now(),
+) {
+  if (!timeRange || timeRange === 'all') return true;
+
+  const createdMs = Date.parse(createdAt || '');
+  if (!Number.isFinite(createdMs)) return false;
+
+  if (Object.prototype.hasOwnProperty.call(TIME_WINDOW_MS, timeRange)) {
+    return createdMs >= nowMs - TIME_WINDOW_MS[timeRange] && createdMs <= nowMs + 60 * 1000;
+  }
+
+  if (timeRange === 'custom') {
+    const fromMs = parseLocalDateBound(dateFrom, false);
+    const toMs = parseLocalDateBound(dateTo, true);
+    if (fromMs !== null && createdMs < fromMs) return false;
+    if (toMs !== null && createdMs > toMs) return false;
+    return true;
+  }
+
+  return true;
+}
+
+export function filterChecklistItems(
+  items = [],
+  {
+    statusFilter = 'all',
+    addedBy = 'all',
+    timeRange = 'all',
+    dateFrom = '',
+    dateTo = '',
+    myId = '',
+    getDoneCountForItem = null,
+    memberCount = 0,
+  } = {},
+  { nowMs = Date.now() } = {},
+) {
+  return items.filter((item) => {
+    if (addedBy && addedBy !== 'all' && item.added_by !== addedBy) {
+      return false;
+    }
+
+    if (!matchesTimeFilter(item.created_at, { timeRange, dateFrom, dateTo }, nowMs)) {
+      return false;
+    }
+
+    if (statusFilter === 'pending-me') {
+      return !item.doneBy?.[myId];
+    }
+
+    if (statusFilter === 'done-all') {
+      const doneCount = typeof getDoneCountForItem === 'function' ? getDoneCountForItem(item) : 0;
+      return memberCount > 0 && doneCount === memberCount;
+    }
+
+    return true;
+  });
+}
