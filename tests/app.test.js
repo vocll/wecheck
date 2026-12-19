@@ -100,6 +100,8 @@ test('static server serves config.json safely, handles favicon, and sets securit
   assert.match(html, /id="forgot-password-state"/);
   assert.match(html, /id="reset-password-state"/);
   assert.match(html, /id="login-switch-signin-btn"/);
+  assert.match(html, /class="theme-toggle-btn/);
+  assert.match(html, /wecheck_theme/);
   assert.match(html, /\/app\.bundle\.js/);
 
   const traversalRes = await fetch(`${baseUrl}/../package.json`);

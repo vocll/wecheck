@@ -3,12 +3,89 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --wc-primary: 0 82 50;
+    --wc-on-primary: 255 255 255;
+    --wc-primary-container: 30 107 71;
+    --wc-on-primary-container: 255 255 255;
+    --wc-primary-tint: 230 244 236;
+    --wc-on-primary-tint: 0 57 33;
+    --wc-secondary: 144 77 0;
+    --wc-on-secondary: 255 255 255;
+    --wc-secondary-container: 255 220 195;
+    --wc-on-secondary-container: 77 38 0;
+    --wc-tertiary: 117 49 54;
+    --wc-on-tertiary: 255 255 255;
+    --wc-tertiary-container: 255 218 218;
+    --wc-on-tertiary-container: 60 6 14;
+    --wc-error: 186 26 26;
+    --wc-on-error: 255 255 255;
+    --wc-error-container: 255 218 214;
+    --wc-on-error-container: 65 0 2;
+    --wc-background: 247 250 245;
+    --wc-on-background: 24 29 25;
+    --wc-surface: 247 250 245;
+    --wc-surface-container-lowest: 255 255 255;
+    --wc-surface-container-low: 241 245 239;
+    --wc-surface-container: 236 239 233;
+    --wc-surface-container-high: 230 233 228;
+    --wc-on-surface: 24 29 25;
+    --wc-on-surface-variant: 63 73 66;
+    --wc-outline: 112 122 113;
+    --wc-outline-variant: 191 201 192;
+    --wc-check-mark: #ffffff;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+    --wc-primary: 139 214 170;
+    --wc-on-primary: 0 57 33;
+    --wc-primary-container: 167 243 197;
+    --wc-on-primary-container: 0 57 33;
+    --wc-primary-tint: 0 57 33;
+    --wc-on-primary-tint: 167 243 197;
+    --wc-secondary: 255 183 125;
+    --wc-on-secondary: 77 38 0;
+    --wc-secondary-container: 110 57 0;
+    --wc-on-secondary-container: 255 220 195;
+    --wc-tertiary: 255 179 180;
+    --wc-on-tertiary: 88 27 33;
+    --wc-tertiary-container: 117 49 54;
+    --wc-on-tertiary-container: 255 218 218;
+    --wc-error: 255 180 171;
+    --wc-on-error: 105 0 5;
+    --wc-error-container: 147 0 10;
+    --wc-on-error-container: 255 218 214;
+    --wc-background: 16 20 17;
+    --wc-on-background: 224 227 222;
+    --wc-surface: 16 20 17;
+    --wc-surface-container-lowest: 24 29 25;
+    --wc-surface-container-low: 28 33 29;
+    --wc-surface-container: 35 40 36;
+    --wc-surface-container-high: 39 43 40;
+    --wc-on-surface: 224 227 222;
+    --wc-on-surface-variant: 191 201 192;
+    --wc-outline: 137 147 139;
+    --wc-outline-variant: 63 73 66;
+    --wc-check-mark: #003921;
+  }
+
   [hidden] {
     display: none !important;
   }
 
+  select option {
+    background-color: rgb(var(--wc-surface-container-lowest));
+    color: rgb(var(--wc-on-surface));
+  }
+
   dialog::backdrop {
     background-color: rgb(24 29 25 / 0.4);
+  }
+
+  :root.dark dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.65);
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WeCheck — Shared Group Checklist</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    try {
+      if (localStorage.getItem('wecheck_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&family=Red+Hat+Mono&display=swap" rel="stylesheet">
@@ -19,7 +26,18 @@
         <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary" data-svg-icon="checklist" data-icon-class="w-5 h-5"></span>
         <span class="font-headline text-title-lg text-light-on-surface">WeCheck</span>
       </div>
-      <span class="font-body text-body-sm text-light-on-surface-variant">Shared group checklists</span>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="font-body text-body-sm text-light-on-surface-variant hidden sm:inline">Shared group checklists</span>
+        <button
+          type="button"
+          aria-pressed="false"
+          aria-label="Toggle night mode"
+          class="theme-toggle-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+        >
+          <span class="theme-toggle-icon flex items-center" data-svg-icon="moon" data-icon-class="w-3.5 h-3.5"></span>
+          <span class="theme-toggle-label">Night mode</span>
+        </button>
+      </div>
     </header>
 
     <main class="w-full max-w-md mx-auto my-section">
@@ -306,6 +324,16 @@
           </div>
 
           <button
+            type="button"
+            aria-pressed="false"
+            aria-label="Toggle night mode"
+            class="theme-toggle-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+          >
+            <span class="theme-toggle-icon flex items-center" data-svg-icon="moon" data-icon-class="w-3.5 h-3.5"></span>
+            <span class="theme-toggle-label">Night mode</span>
+          </button>
+
+          <button
             id="hub-logout-btn"
             type="button"
             class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change"
@@ -413,6 +441,16 @@
             <span id="header-user-name" class="font-label text-label-md text-light-on-surface"></span>
             <span id="header-user-email" class="hidden sm:inline font-mono text-mono-sm text-light-on-surface-variant"></span>
           </div>
+
+          <button
+            type="button"
+            aria-pressed="false"
+            aria-label="Toggle night mode"
+            class="theme-toggle-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+          >
+            <span class="theme-toggle-icon flex items-center" data-svg-icon="moon" data-icon-class="w-3.5 h-3.5"></span>
+            <span class="theme-toggle-label">Night mode</span>
+          </button>
 
           <button
             id="logout-btn"
